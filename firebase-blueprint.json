@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Route": {
+      "title": "Route",
+      "description": "A bus route with multiple stops.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "avgMinutesFromPrev": { "type": "number" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "stops"]
+    },
+    "Ping": {
+      "title": "Ping",
+      "description": "A community report of a bus location.",
+      "type": "object",
+      "properties": {
+        "routeId": { "type": "string" },
+        "stopId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["arrival", "passed"] }
+      },
+      "required": ["routeId", "stopId", "userId", "userName", "timestamp", "type"]
+    },
+    "Alert": {
+      "title": "Alert",
+      "description": "A community report of a bus cancellation or major delay.",
+      "type": "object",
+      "properties": {
+        "routeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["routeId", "userId", "userName", "message", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/routes": {
+      "schema": "Route",
+      "description": "Master list of bus routes."
+    },
+    "/routes/{routeId}/pings": {
+      "schema": "Ping",
+      "description": "Live pings for a specific route."
+    },
+    "/routes/{routeId}/alerts": {
+      "schema": "Alert",
+      "description": "Active alerts for a specific route."
+    }
+  }
+}

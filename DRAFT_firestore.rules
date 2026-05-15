@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return request.auth.token.email_verified == true; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Route Rules ---
+    match /routes/{routeId} {
+      allow read: if isSignedIn();
+      // Only admins can create/update routes in this draft, but for community app, maybe public?
+      // For now, let's allow read for all signed in users.
+      
+      match /pings/{pingId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() 
+          && isValidPing(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().timestamp == request.time;
+      }
+
+      match /alerts/{alertId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() 
+          && isValidAlert(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().timestamp == request.time;
+      }
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidPing(data) {
+      return data.keys().hasAll(['routeId', 'stopId', 'userId', 'userName', 'timestamp', 'type'])
+        && data.keys().size() == 6
+        && data.routeId is string && data.routeId.size() <= 128
+        && data.stopId is string && data.stopId.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() <= 100
+        && data.type in ['arrival', 'passed'];
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['routeId', 'userId', 'userName', 'message', 'timestamp'])
+        && data.keys().size() == 5
+        && data.routeId is string && data.routeId.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() <= 100
+        && data.message is string && data.message.size() <= 500;
+    }
+  }
+}
